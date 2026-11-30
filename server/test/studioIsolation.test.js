@@ -6,7 +6,7 @@ import staffRouter from '../src/routes/staff.js';
 import { createUser, resetLoginAttempts } from '../src/services/auth.js';
 import {
   createAdmin, createBranch, createCustomer, createGroup, createInstructor, createSession, createSessionToday,
-  createStudio, defaultBranchId, grantCredit, insertMakeup, pool, resetDb,
+  createClassType, createStudio, defaultBranchId, grantCredit, insertMakeup, pool, resetDb,
 } from './helpers.js';
 import { client, clientFor, useServer } from './http.js';
 
@@ -74,6 +74,7 @@ async function buildStudio(slug, label) {
     membership: membership.id, payment: payment.id,
     // İkinci şube (grubu yok): kapatma isteği "açık grup var" yüzünden değil, başka stüdyonun olduğu için reddedilmeli.
     branch: await createBranch(studio, { name: `${label}-Şube`, address: `${label}-adres` }),
+    classType: await createClassType(studio, { name: `${label}-Tür` }),
   };
 }
 
@@ -104,7 +105,7 @@ async function twoPackageStudios() {
 const TABLES = [
   'studios', 'studio_settings', 'users', 'groups', 'group_days', 'group_members',
   'sessions', 'credits', 'freezes', 'memberships', 'payments', 'user_sessions', 'packages', 'attendance',
-  'instructor_branches', 'instructor_permissions',
+  'instructor_branches', 'instructor_permissions', 'class_types',
 ];
 async function snapshot() {
   const parts = {};
@@ -119,7 +120,7 @@ async function snapshot() {
 const MISSING = {
   session: 999001, laterSession: 999002, todaySession: 999003, customer: 999004,
   guest: 999005, group: 999006, membership: 999007, payment: 999008, branch: 999009,
-  package: 999010, pastSession: 999011, instructor: 999012,
+  package: 999010, pastSession: 999011, instructor: 999012, classType: 999013,
 };
 
 // Başka stüdyonun kaydına yapılan isteğin dört koşulu: istemci hatası (4xx, 500 değil), yanıt olmayan kayıtla
@@ -170,6 +171,9 @@ const ADMIN_MATRIX = [
   ['PUT', '/api/admin/branches/:id', async (B) => [`/api/admin/branches/${B.branch}`, { name: 'Yeni ad', address: 'x' }]],
   ['POST', '/api/admin/branches/:id/close', async (B) => [`/api/admin/branches/${B.branch}/close`, {}]],
   ['POST', '/api/admin/branches/:id/reopen', async (B) => [`/api/admin/branches/${B.branch}/reopen`, {}]],
+  ['PUT', '/api/admin/class-types/:id', async (B) => [`/api/admin/class-types/${B.classType}`, { name: 'Yeni ad', color: 'rose' }]],
+  ['POST', '/api/admin/class-types/:id/close', async (B) => [`/api/admin/class-types/${B.classType}/close`, {}]],
+  ['POST', '/api/admin/class-types/:id/reopen', async (B) => [`/api/admin/class-types/${B.classType}/reopen`, {}]],
   ['GET', '/api/admin/instructors/:id', async (B) => [`/api/admin/instructors/${B.instructor}`]],
   ['PUT', '/api/admin/instructors/:id', async (B, A) => [`/api/admin/instructors/${B.instructor}`, { permissions: { manage_groups: true } }]],
   ['POST', '/api/admin/instructors/:id/reset-password', async (B) => [`/api/admin/instructors/${B.instructor}/reset-password`, {}]],
@@ -306,6 +310,7 @@ describe('lists only contain the own studio', () => {
     for (const path of [
       '/api/admin/today', `/api/admin/day?date=${await day(2)}`, `/api/admin/day?date=${await day(4)}`,
       '/api/admin/customers', '/api/admin/groups', '/api/admin/payments', '/api/admin/settings', '/api/admin/branches',
+      '/api/admin/class-types',
     ]) {
       const res = await adminA.request('GET', path);
       assert.equal(res.status, 200, path);

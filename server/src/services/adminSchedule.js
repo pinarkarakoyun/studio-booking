@@ -1,5 +1,6 @@
 import pool from '../db/pool.js';
 import { AppError } from '../errors.js';
+import { classTypeDto } from './adminClassTypes.js';
 import { assertBranchInstructor } from './adminInstructors.js';
 import { assertCustomerInScope, assertSessionInScope, branchClause, isInstructor } from './scope.js';
 
@@ -32,6 +33,7 @@ async function sessionsOn(actor, date, db) {
     `
     SELECT s.id, s.date, s.starts_at, s.status,
            g.name AS group_name, g.duration_minutes, g.branch_id, b.name AS branch_name,
+           ct.id AS class_type_id, ct.name AS class_type_name, ct.color AS class_type_color,
            o.capacity, o.booked_count, o.makeup_count,
            (SELECT count(*)::int FROM credits c WHERE c.source_session_id = s.id) AS cancelled_count,
            s.starts_at + make_interval(mins => g.duration_minutes) <= now() AS has_ended,
@@ -41,6 +43,7 @@ async function sessionsOn(actor, date, db) {
     JOIN branches b          ON b.id = g.branch_id
     JOIN session_occupancy o ON o.session_id = s.id
     LEFT JOIN users iu       ON iu.id = COALESCE(s.instructor_id, g.instructor_id)
+    LEFT JOIN class_types ct ON ct.id = g.class_type_id
     WHERE g.studio_id = $1 AND s.date = $2 AND ${branchFilter}
     ORDER BY s.starts_at
     `,
@@ -52,6 +55,7 @@ async function sessionsOn(actor, date, db) {
     startsAt: row.starts_at,
     status: row.status,
     groupName: row.group_name,
+    classType: classTypeDto(row),
     durationMinutes: row.duration_minutes,
     capacity: row.capacity,
     bookedCount: row.booked_count,
@@ -154,6 +158,7 @@ export async function getSessionRoster(actor, sessionId, { db = pool } = {}) {
     `
     SELECT s.id, s.date, s.starts_at, s.status, s.cancel_reason, g.name AS group_name, g.duration_minutes,
            g.branch_id, b.name AS branch_name,
+           ct.id AS class_type_id, ct.name AS class_type_name, ct.color AS class_type_color,
            o.capacity, o.booked_count, GREATEST(o.free_spots, 0) AS free_spots,
            g.kind, iu.id AS instructor_id, iu.full_name AS instructor_name,
            s.date = (now() AT TIME ZONE st.timezone)::date AS is_today
@@ -163,6 +168,7 @@ export async function getSessionRoster(actor, sessionId, { db = pool } = {}) {
     JOIN branches b          ON b.id = g.branch_id
     JOIN session_occupancy o ON o.session_id = s.id
     LEFT JOIN users iu       ON iu.id = COALESCE(s.instructor_id, g.instructor_id)
+    LEFT JOIN class_types ct ON ct.id = g.class_type_id
     WHERE s.id = $1 AND g.studio_id = $2 AND ${branchFilter}
     `,
     params,
@@ -219,6 +225,7 @@ export async function getSessionRoster(actor, sessionId, { db = pool } = {}) {
       status: session.status,
       cancelReason: session.cancel_reason,
       groupName: session.group_name,
+      classType: classTypeDto(session),
       durationMinutes: session.duration_minutes,
       capacity: session.capacity,
       bookedCount: session.booked_count,

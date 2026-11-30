@@ -14,7 +14,7 @@ export async function resetDb() {
   await pool.query(`
     TRUNCATE studios, studio_settings, branches, users, groups, group_days, group_members,
              sessions, credits, freezes, user_sessions, memberships, payments, packages, attendance,
-             instructor_branches, instructor_permissions
+             instructor_branches, instructor_permissions, class_types
     RESTART IDENTITY CASCADE
   `);
 }
@@ -71,6 +71,15 @@ export async function createBranch(studioId, { name = 'B Şubesi', address = nul
     [studioId, name, address, isActive],
   );
   return branch.id;
+}
+
+// Stüdyoya bir ders türü açar.
+export async function createClassType(studioId, { name = 'Reformer', color = 'sage', isActive = true } = {}) {
+  const { rows: [type] } = await pool.query(
+    'INSERT INTO class_types (studio_id, name, color, is_active) VALUES ($1, $2, $3, $4) RETURNING id',
+    [studioId, name, color, isActive],
+  );
+  return type.id;
 }
 
 // branchId verilmezse grup stüdyonun ilk şubesine bağlanır.

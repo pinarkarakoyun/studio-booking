@@ -1,6 +1,7 @@
 import pool from '../db/pool.js';
 import { AppError } from '../errors.js';
 import { countActiveBranches, findOpenBranch } from './adminBranches.js';
+import { classTypeDto, resolveClassType } from './adminClassTypes.js';
 import { assertBranchInstructor } from './adminInstructors.js';
 import { assertBranchInScope, assertCustomerInScope, branchClause, isInstructor } from './scope.js';
 import { generateSessions } from './sessionGenerator.js';
@@ -119,6 +120,7 @@ const GROUP_SELECT = `
   SELECT g.id, g.name, to_char(g.start_time, 'HH24:MI') AS start_time, g.duration_minutes, g.capacity,
          g.is_active, g.schedule_starts_on, g.branch_id, b.name AS branch_name,
          iu.id AS instructor_id, iu.full_name AS instructor_name,
+         ct.id AS class_type_id, ct.name AS class_type_name, ct.color AS class_type_color,
          ARRAY(SELECT gd.weekday FROM group_days gd WHERE gd.group_id = g.id ORDER BY gd.weekday) AS weekdays,
          (SELECT count(*)::int FROM group_members gm
           WHERE gm.group_id = g.id
@@ -130,6 +132,7 @@ const GROUP_SELECT = `
   JOIN studios st ON st.id = g.studio_id
   JOIN branches b ON b.id = g.branch_id
   LEFT JOIN users iu ON iu.id = g.instructor_id
+  LEFT JOIN class_types ct ON ct.id = g.class_type_id
   CROSS JOIN LATERAL (SELECT (now() AT TIME ZONE st.timezone)::date AS date) AS today
   -- Ek dersler (tek seferlik gizli gruplar) grup listesinde ve grup uçlarında yok; derslerde görünürler.
   WHERE g.studio_id = $1 AND g.kind = 'regular'
@@ -148,6 +151,7 @@ function toGroupDto(row) {
     memberCount: row.member_count,
     branch: { id: row.branch_id, name: row.branch_name },
     instructor: row.instructor_id === null ? null : { id: row.instructor_id, name: row.instructor_name },
+    classType: classTypeDto(row),
   };
 }
 
@@ -235,10 +239,11 @@ export async function createGroup(admin, input, { db = pool } = {}) {
   return withTransaction(db, async (client) => {
     const branch = await resolveBranch(admin, input.branchId, client);
     const instructorId = await resolveInstructor(admin, input.instructorId, branch.id, client);
+    const classTypeId = await resolveClassType(admin.studio_id, input.classTypeId, client);
     const { rows: [row] } = await client.query(
-      `INSERT INTO groups (studio_id, branch_id, name, start_time, duration_minutes, capacity, instructor_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [admin.studio_id, branch.id, group.name, group.startTime, group.durationMinutes, group.capacity, instructorId ?? null],
+      `INSERT INTO groups (studio_id, branch_id, name, start_time, duration_minutes, capacity, instructor_id, class_type_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+      [admin.studio_id, branch.id, group.name, group.startTime, group.durationMinutes, group.capacity, instructorId ?? null, classTypeId],
     );
     for (const day of group.weekdays) {
       await client.query('INSERT INTO group_days (group_id, weekday) VALUES ($1, $2)', [row.id, day]);
@@ -332,12 +337,17 @@ export async function updateGroup(admin, groupId, input, { preview = false, db =
       } else if (branchMoved && current.instructor_id !== null) {
         await assertBranchInstructor(admin.studio_id, current.instructor_id, branch.id, client);
       }
+      // Tür bir etiket: değişikliği hemen ve bütün derslere (geçmiş dahil) uygulanır, önizlemede özetlenmez.
+      const classTypeId = await resolveClassType(admin.studio_id, input.classTypeId, client, {
+        currentId: current.class_type_id,
+      });
       await client.query(
         `UPDATE groups
          SET name = $2, start_time = $3, duration_minutes = $4, capacity = $5,
-             schedule_starts_on = COALESCE($6::date, schedule_starts_on), branch_id = $7, instructor_id = $8
+             schedule_starts_on = COALESCE($6::date, schedule_starts_on), branch_id = $7, instructor_id = $8,
+             class_type_id = $9
          WHERE id = $1`,
-        [groupId, next.name, next.startTime, next.durationMinutes, next.capacity, effectiveFrom, branch.id, instructorId],
+        [groupId, next.name, next.startTime, next.durationMinutes, next.capacity, effectiveFrom, branch.id, instructorId, classTypeId],
       );
 
       // Kapasite bugünden sonraki bütün derslere (azaltılırsa kayıtlılar çıkarılmaz; yeni telafi alınmaz).

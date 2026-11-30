@@ -1,6 +1,7 @@
 import pool from '../db/pool.js';
 import { AppError } from '../errors.js';
 import { cleanGroupName, resolveBranch, validateTiming } from './adminGroups.js';
+import { resolveClassType } from './adminClassTypes.js';
 import { assertBranchInstructor } from './adminInstructors.js';
 import { getSessionRoster } from './adminSchedule.js';
 import { isInstructor } from './scope.js';
@@ -29,6 +30,7 @@ export async function createExtraSession(actor, input, { db = pool } = {}) {
     await client.query('BEGIN');
     const branch = await resolveBranch(actor, input.branchId, client);
     const instructorId = await resolveExtraInstructor(actor, input.instructorId, branch.id, client);
+    const classTypeId = await resolveClassType(actor.studio_id, input.classTypeId, client);
 
     // Ders başlangıcı stüdyonun saat dilimine göre; geçmişe ek ders açılmaz.
     const { rows: [when] } = await client.query(
@@ -40,9 +42,9 @@ export async function createExtraSession(actor, input, { db = pool } = {}) {
     if (!when.is_future) throw new AppError('IN_THE_PAST', 'Geçmiş bir zamana ek ders açılamaz.', 400);
 
     const { rows: [group] } = await client.query(
-      `INSERT INTO groups (studio_id, branch_id, name, start_time, duration_minutes, capacity, instructor_id, kind)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'extra') RETURNING id`,
-      [actor.studio_id, branch.id, name, timing.startTime, timing.durationMinutes, timing.capacity, instructorId],
+      `INSERT INTO groups (studio_id, branch_id, name, start_time, duration_minutes, capacity, instructor_id, kind, class_type_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'extra', $8) RETURNING id`,
+      [actor.studio_id, branch.id, name, timing.startTime, timing.durationMinutes, timing.capacity, instructorId, classTypeId],
     );
     const { rows: [session] } = await client.query(
       'INSERT INTO sessions (group_id, date, starts_at, capacity) VALUES ($1, $2, $3, $4) RETURNING id',
