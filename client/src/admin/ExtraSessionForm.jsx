@@ -5,6 +5,7 @@ import TextField from '../components/TextField.jsx';
 import fieldStyles from '../components/TextField.module.css';
 import { addDays, todayIn } from '../format.js';
 import styles from './Admin.module.css';
+import ClassTypeSelect from './ClassTypeSelect.jsx';
 import { isInstructor } from './permissions.js';
 
 const FIELD_FOR_CODE = {
@@ -18,6 +19,8 @@ const FIELD_FOR_CODE = {
   BRANCH_NOT_FOUND: 'branchId',
   BRANCH_CLOSED: 'branchId',
   INVALID_INSTRUCTOR: 'instructorId',
+  CLASS_TYPE_NOT_FOUND: 'classTypeId',
+  CLASS_TYPE_CLOSED: 'classTypeId',
 };
 
 // Ek ders formu (alttan açılan pencerede). Eğitmen açınca ders ona atanır; yönetici eğitmen seçebilir.
@@ -30,7 +33,7 @@ export default function ExtraSessionForm({ user, studio, onCreated }) {
   const [instructors, setInstructors] = useState([]);
   const tomorrow = addDays(`${todayIn(studio.timezone)}T12:00:00Z`, 1).slice(0, 10);
   const [form, setForm] = useState({
-    date: tomorrow, startTime: '10:00', durationMinutes: '50', capacity: '8', branchId: '', instructorId: '', title: '',
+    date: tomorrow, startTime: '10:00', durationMinutes: '50', capacity: '8', branchId: '', instructorId: '', title: '', classTypeId: '',
   });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -72,6 +75,7 @@ export default function ExtraSessionForm({ user, studio, onCreated }) {
           branchId: form.branchId ? Number(form.branchId) : null,
           instructorId: !instructor && form.instructorId ? Number(form.instructorId) : null,
           title: form.title,
+          classTypeId: form.classTypeId ? Number(form.classTypeId) : null,
         },
       });
       onCreated(result);
@@ -162,6 +166,7 @@ export default function ExtraSessionForm({ user, studio, onCreated }) {
         onChange={update('title')}
         error={errors.title}
       />
+      <ClassTypeSelect value={form.classTypeId} onChange={update('classTypeId')} error={errors.classTypeId} />
       {errors.form && <p className={styles.formError}>{errors.form}</p>}
       <div className={styles.formSubmit}>
         <Button size="lg" type="submit" busy={busy} busyLabel="Kaydediliyor…">

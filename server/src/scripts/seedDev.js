@@ -41,6 +41,12 @@ const BRANCHES = demo.branches ?? [{ name: DEFAULT_BRANCH_NAME }];
 const unknownBranch = (demo.groups ?? []).find((g) => g.branch && !BRANCHES.some((br) => br.name === g.branch));
 if (unknownBranch) throw new Error(`"${unknownBranch.name}" grubunun şubesi ("${unknownBranch.branch}") branches listesinde yok.`);
 
+// Ders türleri: demo dosyası "classTypes": [{ "name", "color" }] verebilir (color: adminClassTypes.js'teki
+// anahtarlardan biri); her grup "classType" alanında türün adını yazar. Verilmezse iki tür: rozet ve filtre görünsün.
+const CLASS_TYPES = demo.classTypes ?? [{ name: 'Reformer', color: 'sage' }, { name: 'Mat', color: 'rose' }];
+const unknownType = (demo.groups ?? []).find((g) => g.classType && !CLASS_TYPES.some((t) => t.name === g.classType));
+if (unknownType) throw new Error(`"${unknownType.name}" grubunun türü ("${unknownType.classType}") classTypes listesinde yok.`);
+
 // Üyelik modeli: demo dosyası "membershipModel": "package" ve "packages": [{ "name", "sessionCount", "priceKurus",
 // "validityDays" }] verebilir. Verilmezse grup + telafi modeli, paket kataloğu boş.
 const MEMBERSHIP_MODEL = demo.membershipModel ?? 'group';
@@ -48,9 +54,10 @@ if (!['group', 'package'].includes(MEMBERSHIP_MODEL)) throw new Error('membershi
 const PACKAGES = demo.packages ?? [];
 
 // Haftanın günleri: 1 = Pazartesi ... 7 = Pazar
+// classType: aşağıdaki türlerden birinin adı; verilmezse grup türsüz.
 const DEFAULT_GROUPS = [
-  { name: 'Pzt-Çar-Cum sabah', time: '09:00', days: [1, 3, 5], capacity: 8, members: 7 },
-  { name: 'Sal-Per akşam', time: '18:30', days: [2, 4], capacity: 6, members: 6 },
+  { name: 'Pzt-Çar-Cum sabah', time: '09:00', days: [1, 3, 5], capacity: 8, members: 7, classType: 'Reformer' },
+  { name: 'Sal-Per akşam', time: '18:30', days: [2, 4], capacity: 6, members: 6, classType: 'Mat' },
   { name: 'Pzt-Çar-Cum akşam', time: '19:00', days: [1, 3, 5], capacity: 8, members: 4 },
 ];
 
@@ -105,6 +112,15 @@ try {
   }
   const firstBranchId = branchIds.get(BRANCHES[0].name);
 
+  const classTypeIds = new Map();
+  for (const type of CLASS_TYPES) {
+    const { rows: [row] } = await client.query(
+      'INSERT INTO class_types (studio_id, name, color) VALUES ($1, $2, $3) RETURNING id',
+      [studio.id, type.name, type.color],
+    );
+    classTypeIds.set(type.name, row.id);
+  }
+
   const { admin, customer } = DEV_ACCOUNTS;
   const adminId = await createUser(
     { studioId: studio.id, role: 'admin', fullName: admin.fullName, phone: admin.phone, temporaryPassword: admin.password },
@@ -119,9 +135,10 @@ try {
   const membersByGroup = [];
   for (const [index, group] of GROUPS.entries()) {
     const { rows: [row] } = await client.query(
-      `INSERT INTO groups (studio_id, branch_id, name, start_time, duration_minutes, capacity)
-       VALUES ($1, $2, $3, $4, 50, $5) RETURNING id`,
-      [studio.id, branchIds.get(group.branch) ?? firstBranchId, group.name, group.time, group.capacity],
+      `INSERT INTO groups (studio_id, branch_id, name, start_time, duration_minutes, capacity, class_type_id)
+       VALUES ($1, $2, $3, $4, 50, $5, $6) RETURNING id`,
+      [studio.id, branchIds.get(group.branch) ?? firstBranchId, group.name, group.time, group.capacity,
+        classTypeIds.get(group.classType) ?? null],
     );
     for (const day of group.days) {
       await client.query('INSERT INTO group_days (group_id, weekday) VALUES ($1, $2)', [row.id, day]);

@@ -35,6 +35,7 @@ Small neighborhood studios often manage group attendance through messaging apps 
 - **Make-up credits:** grant credits with an expiry and a note; cancel a whole session and give everyone a credit automatically
 - **Settings:** booking rules (cancellation deadline, credit validity, make-up cutoff, early make-up, undo) and the studio's contact details
 - **Branches:** a studio can have several branches with their own address and map link; every group belongs to one branch. The admin adds, edits and closes branches, filters Today by branch, and decides whether members may book make-ups at other branches. A single-branch studio sees no branch controls at all
+- **Class types:** the admin defines labels such as Reformer, Mat or Pregnancy pilates, each with one of eight preset colours, and picks one for a group or an extra class (optional). The type shows as a coloured badge on Groups, Today, the attendee list, the member's class list and the make-up picker; Groups and the make-up picker can be filtered by type once two or more types are in use. Types are labels only: they do not change make-up, package or booking rules. Types are closed, not deleted, and a studio without types sees nothing of them
 
 ### Instructors
 
@@ -83,6 +84,7 @@ Each studio picks one model when it is set up (`create-admin --model grup|paket`
 - **One studio per subdomain:** Several studios share one installation. Each studio has its own address (`ornek.example.com`), and the server picks the studio from the request's host. An unknown address never falls back to another studio; it gets a 404. The session cookie has no `Domain`, so it stays on its own studio's address.
 - **Separate accounts per studio:** The same phone number can be a separate account, with its own password, in two studios. A studio resets only its own members' passwords. Data isolation between studios is proven by tests that try every endpoint with another studio's ids (`server/test/studioIsolation.test.js`).
 - **A session's branch comes from its group:** Sessions do not store a branch; they read it from their group, and a member's branch is the branch of their group on that date. Moving a group to another branch therefore also shows its past sessions there, an accepted trade-off while there are no reports. A composite foreign key keeps a group from pointing to another studio's branch. With the same-branch make-up rule on, the server refuses a make-up at another branch even if the request is sent by hand.
+- **A session's class type comes from its group, and is only a label:** like the branch, the type is read from the group, so changing a group's type also relabels its past sessions. The database stores a colour key (`sage`, `rose`, …) rather than a colour code, so the look lives in one CSS file. A composite foreign key keeps a group from pointing to another studio's type.
 
 ## Tech stack
 

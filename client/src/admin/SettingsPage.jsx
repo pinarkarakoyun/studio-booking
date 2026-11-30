@@ -6,6 +6,7 @@ import { formatPhone } from '../format.js';
 import styles from './Admin.module.css';
 import AppearanceSection from './AppearanceSection.jsx';
 import BranchesSection from './BranchesSection.jsx';
+import ClassTypesSection from './ClassTypesSection.jsx';
 import PackagesSection from './PackagesSection.jsx';
 
 // Sunucunun hata kodu -> hatanın gösterileceği alan.
@@ -227,6 +228,8 @@ export default function SettingsPage({ onStudioChange, showToast }) {
           onStudioChange({ branchCount: count });
         }}
       />
+
+      <ClassTypesSection />
     </main>
   );
 }

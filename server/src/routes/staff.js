@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { can, requireStaff } from '../middleware/staff.js';
 import { listBranches } from '../services/adminBranches.js';
+import { listClassTypes } from '../services/adminClassTypes.js';
 import {
   createCustomer,
   endFreeze,
@@ -81,9 +82,9 @@ router.delete('/api/admin/sessions/:id/attendance/:userId', can('attendance'), a
 
 // Ek ders: haftalık programın dışında tek seferlik ders. Cevap: dersin detayı (katılımcı listesiyle aynı biçim).
 router.post('/api/admin/extra-sessions', can('create_extra_sessions'), async (req, res) => {
-  const { date, startTime, durationMinutes, capacity, branchId, instructorId, title } = req.body ?? {};
+  const { date, startTime, durationMinutes, capacity, branchId, instructorId, title, classTypeId } = req.body ?? {};
   res.status(201).json(
-    await createExtraSession(req.user, { date, startTime, durationMinutes, capacity, branchId, instructorId, title }),
+    await createExtraSession(req.user, { date, startTime, durationMinutes, capacity, branchId, instructorId, title, classTypeId }),
   );
 });
 
@@ -217,6 +218,12 @@ router.post('/api/admin/groups/:id/close', can('manage_groups'), async (req, res
 
 router.get('/api/admin/branches', can(null), async (req, res) => {
   res.json({ branches: await listBranches(req.user) });
+});
+
+// --- Ders türleri (yalnızca liste; formlardaki tür seçimi için) ------------------------------------
+
+router.get('/api/admin/class-types', can(null), async (req, res) => {
+  res.json({ classTypes: await listClassTypes(req.user) });
 });
 
 export default router;

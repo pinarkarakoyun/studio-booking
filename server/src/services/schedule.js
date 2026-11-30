@@ -1,4 +1,5 @@
 import pool from '../db/pool.js';
+import { classTypeDto } from './adminClassTypes.js';
 import { SESSION_WINDOW_DAYS } from './sessionGenerator.js';
 
 // Müşterinin ekranında gösterilecek ders listeleri. Her ders için doluluk ve
@@ -23,6 +24,7 @@ const SESSIONS_WITH_MY_STATUS = `
          g.kind,
          g.duration_minutes,
          b.name AS branch_name,
+         ct.id AS class_type_id, ct.name AS class_type_name, ct.color AS class_type_color,
          o.capacity,
          o.booked_count,
          GREATEST(o.free_spots, 0) AS free_spots,
@@ -43,6 +45,7 @@ const SESSIONS_WITH_MY_STATUS = `
   FROM sessions s
   JOIN groups g             ON g.id = s.group_id
   JOIN branches b           ON b.id = g.branch_id
+  LEFT JOIN class_types ct ON ct.id = g.class_type_id
   JOIN studios st           ON st.id = g.studio_id
   JOIN studio_settings ss   ON ss.studio_id = st.id
   JOIN session_occupancy o  ON o.session_id = s.id
@@ -79,6 +82,7 @@ function toSessionDto(row) {
     // 'extra' = ek ders (haftalık programın dışında tek seferlik); ekran "Ek ders" etiketi gösterir.
     kind: row.kind,
     branchName: row.branch_name,
+    classType: classTypeDto(row),
     durationMinutes: row.duration_minutes,
     capacity: row.capacity,
     bookedCount: row.booked_count,

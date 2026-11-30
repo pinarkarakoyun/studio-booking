@@ -5,6 +5,7 @@ import Sheet from '../components/Sheet.jsx';
 import Toast from '../components/Toast.jsx';
 import { useToast } from '../components/useToast.js';
 import Button from '../components/Button.jsx';
+import ClassTypeBadge from '../components/ClassTypeBadge.jsx';
 import { addDays, formatDay, formatDayMonth, formatTime, formatWeekdayTime, todayIn, weekLabel } from '../format.js';
 import MakeupPickerPage, { SessionOption } from './MakeupPickerPage.jsx';
 import { membershipNotice } from '../membershipNotice.js';
@@ -254,7 +255,7 @@ export default function MySessionsPage({ user, studio, onLogout }) {
           </p>
           <p className={styles.nextDay}>
             {formatDay(next.date)}
-            {studio.branchCount > 1 && next.branchName && ` · ${next.branchName}`}
+            {studio.branchCount > 1 && next.branchName && ` · ${next.branchName}`} <ClassTypeBadge classType={next.classType} />
           </p>
           <div className={styles.nextBottom}>
             <span className={styles.nextTime}>{formatTime(next.startsAt, timeZone)}</span>
@@ -367,7 +368,11 @@ function SessionRow({ session, multiBranch, packageModel, timeZone, now, busy, o
   // Çok şubeli stüdyoda dersin şubesi günün yanında ("Pazartesi 24 Kasım · Kuzey").
   const dayText = `${formatDay(session.date)}${multiBranch && session.branchName ? ` · ${session.branchName}` : ''}`;
   const time = <span className={styles.time}>{formatTime(session.startsAt, timeZone)}</span>;
-  const day = <span className={styles.day}>{dayText}</span>;
+  const day = (
+    <span className={styles.day}>
+      {dayText} <ClassTypeBadge classType={session.classType} />
+    </span>
+  );
 
   if (session.status === 'cancelled') {
     return (

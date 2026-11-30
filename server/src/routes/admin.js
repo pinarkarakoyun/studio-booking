@@ -2,6 +2,9 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { getAppearance, previewAppearance, updateAppearance } from '../services/adminAppearance.js';
 import { closeBranch, createBranch, listBranches, reopenBranch, updateBranch } from '../services/adminBranches.js';
+import {
+  closeClassType, createClassType, listClassTypes, reopenClassType, updateClassType,
+} from '../services/adminClassTypes.js';
 import { getDashboard } from '../services/adminDashboard.js';
 import { closePackage, createPackage, listPackages, reopenPackage, updatePackage } from '../services/adminPackages.js';
 import { addPayment, deletePayment, getPaymentOverview } from '../services/adminMemberships.js';
@@ -15,7 +18,7 @@ import {
 } from '../services/adminInstructors.js';
 import { setSessionInstructor } from '../services/adminSchedule.js';
 import { getSettings, updateSettings } from '../services/adminSettings.js';
-import { branchId, instructorId, membershipId, packageId, parseId, paymentId, sessionId } from './params.js';
+import { branchId, classTypeId, instructorId, membershipId, packageId, parseId, paymentId, sessionId } from './params.js';
 
 const router = Router();
 
@@ -25,6 +28,9 @@ router.use('/api/admin', requireAuth(), requireRole('admin'));
 
 // Şube formundan gelen alanlar (ekleme ve düzenleme aynı gövdeyi kullanır).
 const branchInput = (body) => ({ name: body?.name, address: body?.address, mapsUrl: body?.mapsUrl });
+
+// Ders türü formundan gelen alanlar (ekleme ve düzenleme aynı gövdeyi kullanır).
+const classTypeInput = (body) => ({ name: body?.name, color: body?.color });
 
 // Paket formundan gelen alanlar (ekleme ve düzenleme aynı gövdeyi kullanır).
 const packageInput = (body) => ({
@@ -89,6 +95,26 @@ router.post('/api/admin/branches/:id/close', async (req, res) => {
 router.post('/api/admin/branches/:id/reopen', async (req, res) => {
   await reopenBranch(req.user, branchId(req));
   res.json({ branches: await listBranches(req.user) });
+});
+
+// --- Ders türleri (liste staff.js'te) ------------------------------------------------------------
+
+router.post('/api/admin/class-types', async (req, res) => {
+  res.status(201).json(await createClassType(req.user, classTypeInput(req.body)));
+});
+
+router.put('/api/admin/class-types/:id', async (req, res) => {
+  res.json({ classType: await updateClassType(req.user, classTypeId(req), classTypeInput(req.body)) });
+});
+
+router.post('/api/admin/class-types/:id/close', async (req, res) => {
+  await closeClassType(req.user, classTypeId(req));
+  res.json({ classTypes: await listClassTypes(req.user) });
+});
+
+router.post('/api/admin/class-types/:id/reopen', async (req, res) => {
+  await reopenClassType(req.user, classTypeId(req));
+  res.json({ classTypes: await listClassTypes(req.user) });
 });
 
 // --- Paket kataloğu (yalnızca seans paketi modeli; liste staff.js'te) ----------------------------

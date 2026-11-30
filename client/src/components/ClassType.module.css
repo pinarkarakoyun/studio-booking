@@ -1,0 +1,126 @@
+/* Ders türü rozeti ve filtresi. Renk anahtarları client/src/classTypes.js'teki listeyle aynı.
+   Yazı her zaman temanın metin rengindedir; tür rengi yalnızca noktada ve rozetin çok açık zemininde kullanılır.
+   Böylece yazının okunurluğu seçilen renge bağlı kalmaz. */
+
+[data-type-color='sage'] { --type-color: #6f8f5e; }
+[data-type-color='rose'] { --type-color: #c0607a; }
+[data-type-color='sky'] { --type-color: #4f86b5; }
+[data-type-color='sand'] { --type-color: #b88d3c; }
+[data-type-color='plum'] { --type-color: #8a5a9e; }
+[data-type-color='teal'] { --type-color: #2f8c88; }
+[data-type-color='coral'] { --type-color: #d06a48; }
+[data-type-color='slate'] { --type-color: #5f6b7a; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--type-color) 14%, var(--surface-raised));
+  color: var(--ink);
+  /* Başlık içinde de (ör. serif tarih) arayüz yazı tipinde kalsın. */
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--type-color);
+}
+
+.filter {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+  margin: var(--space-3) 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--brand-strong);
+  color: var(--on-brand);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Ayarlar'daki renk seçici: 8 radyo düğmesi, her biri bir renk noktası. */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.swatchLegend {
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  cursor: pointer;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatchDot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--type-color);
+  box-shadow: 0 0 0 2px var(--surface-raised);
+}
+
+.swatch input:checked + .swatchDot {
+  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--ink);
+}
+
+.swatch input:focus-visible + .swatchDot {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+}

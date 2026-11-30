@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
+import ClassTypeBadge from '../components/ClassTypeBadge.jsx';
 import Monogram from '../components/Monogram.jsx';
 import Sheet from '../components/Sheet.jsx';
 import { addDays, formatDateDayMonth, formatDay, formatTime, formatWeekday, todayIn } from '../format.js';
@@ -259,7 +260,7 @@ function SessionRow({ session, multiBranch, packageModel, timeZone, onOpen }) {
       <span className={styles.sessionMiddle}>
         <span className={styles.sessionGroup}>
           {session.groupName}
-          {multiBranch && ` · ${session.branch.name}`}
+          {multiBranch && ` · ${session.branch.name}`} <ClassTypeBadge classType={session.classType} />
         </span>
         {session.instructor && <span className={styles.sessionInstructor}>{session.instructor.name}</span>}
         <span className={styles.sessionMeta}>
