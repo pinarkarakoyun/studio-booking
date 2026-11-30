@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { api } from '../api.js';
 import Button from '../components/Button.jsx';
+import ClassTypeBadge from '../components/ClassTypeBadge.jsx';
 import Sheet from '../components/Sheet.jsx';
 import TextField from '../components/TextField.jsx';
 import { formatDay, formatTime } from '../format.js';
@@ -135,7 +136,7 @@ export default function SessionRosterPage({ user, studio, sessionId, backLabel =
         {formatDay(session.date)}, {formatTime(session.startsAt, studio.timezone)}
       </h1>
       <p className={styles.subtitle}>
-        {showExtraTag(session) && <span className={styles.tagExtra}>Ek ders</span>} {session.groupName},{' '}
+        {showExtraTag(session) && <span className={styles.tagExtra}>Ek ders</span>} {session.groupName} <ClassTypeBadge classType={session.classType} />,{' '}
         {session.durationMinutes} dk
         {isCancelled && ' (ders iptal edildi)'}
       </p>

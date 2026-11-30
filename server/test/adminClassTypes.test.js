@@ -94,6 +94,23 @@ describe('class types', () => {
     assert.equal((await list(c))[0].groupCount, 1);
   });
 
+  test('groupCount ignores extra sessions', async () => {
+    const { studio, c } = await setup();
+    const id = await createClassType(studio);
+    const regular = await createGroup(studio);
+    const extra = await createGroup(studio);
+    await pool.query('UPDATE groups SET class_type_id = $2 WHERE id = ANY($1)', [[regular, extra], id]);
+    await pool.query("UPDATE groups SET kind = 'extra' WHERE id = $1", [extra]);
+    assert.equal((await list(c))[0].groupCount, 1);
+  });
+
+  test('an emoji-only name is a validation error, not a server error', async () => {
+    const { c } = await setup();
+    const res = await create(c, { name: '🧘', color: 'sage' });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'INVALID_CLASS_TYPE_NAME');
+  });
+
   test('unknown id gives CLASS_TYPE_NOT_FOUND', async () => {
     const { c } = await setup();
     for (const [method, path, body] of [

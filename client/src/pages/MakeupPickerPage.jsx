@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { filterByType } from '../classTypes.js';
+import ClassTypeBadge from '../components/ClassTypeBadge.jsx';
+import ClassTypeFilter from '../components/ClassTypeFilter.jsx';
 import { showExtraTag } from '../extraSession.js';
 import { formatDay, formatDayShort, formatTime } from '../format.js';
 import styles from './MakeupPickerPage.module.css';
@@ -11,6 +14,8 @@ export default function MakeupPickerPage({ studio, from, busy, onBack, onPick })
   const [sessions, setSessions] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
+  // Tür filtresi (null = Tümü). Gün sekmeleri yalnızca seçili türde dersi olan günleri gösterir.
+  const [typeFilter, setTypeFilter] = useState(null);
   // Yanlışlıkla dokunmaya karşı iki adım: "Seç" -> "Onayla".
   const [pendingId, setPendingId] = useState(null);
   // "Kayıt kapandı mı?" kararı için şimdiki zaman, veri gelince bir kez alınır; render sırasında
@@ -31,8 +36,16 @@ export default function MakeupPickerPage({ studio, from, busy, onBack, onPick })
     );
   }, [from]);
 
-  const dates = sessions ? [...new Set(sessions.map((session) => session.date))] : [];
-  const daySessions = sessions?.filter((session) => session.date === selectedDate) ?? [];
+  const shown = sessions ? filterByType(sessions, typeFilter) : [];
+  const dates = [...new Set(shown.map((session) => session.date))];
+  const daySessions = shown.filter((session) => session.date === selectedDate);
+
+  // Filtre değişince seçili gün, filtrelenmiş listenin ilk gününe geçer (boş bir gün paneli kalmasın).
+  function changeType(typeId) {
+    setTypeFilter(typeId);
+    setSelectedDate(filterByType(sessions, typeId)[0]?.date ?? null);
+    setPendingId(null);
+  }
 
   return (
     <main className={styles.page}>
@@ -53,6 +66,8 @@ export default function MakeupPickerPage({ studio, from, busy, onBack, onPick })
           Önümüzdeki günlerde seçebileceğin bir ders yok. Stüdyoya WhatsApp'tan sorabilirsin.
         </p>
       )}
+
+      {sessions && <ClassTypeFilter items={sessions} value={typeFilter} onChange={changeType} />}
 
       {dates.length > 0 && (
         <div className={styles.days} role="tablist" aria-label="Gün">
@@ -123,6 +138,8 @@ export function SessionOption({ session, multiBranch, showDate = false, timeZone
           {session.groupName}
           {/* Çok şubeli stüdyoda telafi başka şubede olabilir: şube adı grup adının yanında. */}
           {multiBranch && session.branchName && ` · ${session.branchName}`}
+          {session.classType && ' '}
+          <ClassTypeBadge classType={session.classType} />
           {showExtraTag(session) && <span className={styles.extraTag}>Ek ders</span>}
         </span>
         <span className={styles.spots}>

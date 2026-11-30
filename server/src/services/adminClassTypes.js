@@ -22,10 +22,11 @@ function toDto(row) {
   return { id: row.id, name: row.name, color: row.color, isActive: row.is_active, groupCount: row.group_count };
 }
 
-// Tür listesi ve tek tür için aynı sorgu. groupCount: türe bağlı açık grup sayısı (düzenli ve ek ders).
+// Tür listesi ve tek tür için aynı sorgu. groupCount: türe bağlı açık düzenli grup sayısı. Ek dersler sayılmaz:
+// tek seferlik oldukları için hiç kapanmazlar, sayıya girselerdi sayı her ek dersle büyürdü. Gruplar listesiyle aynı sayı.
 const TYPE_SELECT = `
   SELECT ct.id, ct.name, ct.color, ct.is_active,
-         (SELECT count(*)::int FROM groups g WHERE g.class_type_id = ct.id AND g.is_active) AS group_count
+         (SELECT count(*)::int FROM groups g WHERE g.class_type_id = ct.id AND g.is_active AND g.kind = 'regular') AS group_count
   FROM class_types ct
   WHERE ct.studio_id = $1
 `;
@@ -68,7 +69,10 @@ export async function listClassTypes(actor, { db = pool } = {}) {
 // Ad sadeleştirilir: baştaki ve sondaki boşluk silinir, iç boşluklar teke iner ("Mat " ile "Mat" aynı ad).
 function validate({ name, color }) {
   const cleanName = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
-  if (cleanName.length < 2 || cleanName.length > 40) {
+  // Uzunluk karakter (kod noktası) olarak sayılır, veritabanındaki char_length gibi. .length UTF-16 birimi sayar:
+  // "🧘" orada 2 olur, sunucu kabul eder ama CHECK reddeder ve kullanıcı anlaşılır hata yerine 500 alırdı.
+  const length = [...cleanName].length;
+  if (length < 2 || length > 40) {
     throw new AppError('INVALID_CLASS_TYPE_NAME', 'Tür adı 2 ile 40 karakter arasında olmalı.', 400);
   }
   if (!CLASS_TYPE_COLORS.includes(color)) {

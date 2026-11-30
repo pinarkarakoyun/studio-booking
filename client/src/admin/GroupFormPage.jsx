@@ -4,6 +4,7 @@ import Button from '../components/Button.jsx';
 import TextField from '../components/TextField.jsx';
 import fieldStyles from '../components/TextField.module.css';
 import { formatDateDayMonth, todayIn } from '../format.js';
+import ClassTypeSelect from './ClassTypeSelect.jsx';
 import { WEEKDAYS } from './groupDays.js';
 import styles from './Admin.module.css';
 
@@ -43,6 +44,8 @@ const FIELD_FOR_CODE = {
   BRANCH_NOT_FOUND: 'branchId',
   BRANCH_CLOSED: 'branchId',
   INVALID_INSTRUCTOR: 'instructorId',
+  CLASS_TYPE_NOT_FOUND: 'classTypeId',
+  CLASS_TYPE_CLOSED: 'classTypeId',
 };
 
 // group verilmezse "Yeni grup", verilirse "Grubu düzenle".
@@ -66,6 +69,7 @@ export default function GroupFormPage({ user, studio, group, onStudioChange, onC
     capacity: String(group?.capacity ?? 8),
     effectiveFrom: nextMonday(today),
     instructorId: group?.instructor ? String(group.instructor.id) : '',
+    classTypeId: group?.classType ? String(group.classType.id) : '',
   });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -91,6 +95,8 @@ export default function GroupFormPage({ user, studio, group, onStudioChange, onC
     capacity: Number(form.capacity),
     effectiveFrom: scheduleChanged ? form.effectiveFrom : undefined,
     instructorId: pickInstructor ? (form.instructorId ? Number(form.instructorId) : null) : undefined,
+    // Her zaman gönderilir: alan görünmüyorsa değer grubun mevcut türüdür (türsüzse null), yani tür değişmez.
+    classTypeId: form.classTypeId ? Number(form.classTypeId) : null,
   };
   // Önizleme hangi değerler için alındı? Değerler değişince eski önizleme gösterilmez.
   const previewKey = JSON.stringify(body);
@@ -237,6 +243,12 @@ export default function GroupFormPage({ user, studio, group, onStudioChange, onC
             {errors.instructorId && <p className={fieldStyles.error}>{errors.instructorId}</p>}
           </div>
         )}
+        <ClassTypeSelect
+          value={form.classTypeId}
+          onChange={update('classTypeId')}
+          current={group?.classType ?? null}
+          error={errors.classTypeId}
+        />
         {branchChanged && (
           <div className={styles.warning} role="status">
             <p>Şube değişikliği hemen geçerli olur; grubun geçmiş dersleri de yeni şubede görünür.</p>

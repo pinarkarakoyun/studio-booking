@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { filterByType } from '../classTypes.js';
+import ClassTypeBadge from '../components/ClassTypeBadge.jsx';
+import ClassTypeFilter from '../components/ClassTypeFilter.jsx';
 import { daysText } from './groupDays.js';
 import styles from './Admin.module.css';
 
@@ -9,13 +12,17 @@ export default function GroupsPage({ studio, onOpen, onAdd }) {
   const [groups, setGroups] = useState(null);
   const [error, setError] = useState(null);
   const [showClosed, setShowClosed] = useState(false);
+  // Tür filtresi (null = Tümü). Düğmeler yalnızca açık gruplarda en az iki farklı tür varsa görünür.
+  const [typeFilter, setTypeFilter] = useState(null);
 
   useEffect(() => {
     api('/api/admin/groups').then(({ groups: list }) => setGroups(list), (err) => setError(err.message));
   }, []);
 
-  const open = groups?.filter((g) => g.isActive) ?? [];
-  const closed = groups?.filter((g) => !g.isActive) ?? [];
+  const allOpen = groups?.filter((g) => g.isActive) ?? [];
+  const shown = filterByType(groups ?? [], typeFilter);
+  const open = shown.filter((g) => g.isActive);
+  const closed = shown.filter((g) => !g.isActive);
   const members = open.reduce((sum, g) => sum + g.memberCount, 0);
   const seats = open.reduce((sum, g) => sum + g.capacity, 0);
 
@@ -33,7 +40,8 @@ export default function GroupsPage({ studio, onOpen, onAdd }) {
         </p>
       )}
       {error && <p className={styles.muted}>{error}</p>}
-      {groups && open.length === 0 && <p className={styles.muted}>Henüz grup yok. İlk grubu ekleyerek başla.</p>}
+      <ClassTypeFilter items={allOpen} value={typeFilter} onChange={setTypeFilter} />
+      {groups && allOpen.length === 0 && <p className={styles.muted}>Henüz grup yok. İlk grubu ekleyerek başla.</p>}
 
       <ul className={styles.list}>
         {open.map((group) => (
@@ -69,7 +77,9 @@ function GroupRow({ group, multiBranch, onOpen }) {
   return (
     <button type="button" className={`${styles.groupRow} ${group.isActive ? '' : styles.inactive}`} onClick={onOpen}>
       <span className={styles.groupTop}>
-        <strong>{group.name}</strong>
+        <span>
+          <strong>{group.name}</strong> <ClassTypeBadge classType={group.classType} />
+        </span>
         {group.isActive && (
           <strong className={full ? styles.full : undefined}>
             {group.memberCount}/{group.capacity}
